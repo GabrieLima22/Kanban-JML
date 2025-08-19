@@ -1,0 +1,66 @@
+/* resources/css/app.css */
+
+/* 1) Tailwind primeiro */
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* 2) Tokens (variáveis) do tema */
+:root{
+  --background:#f9fafb; --foreground:#374151;
+  --card:#ffffff; --card-foreground:#374151;
+  --popover:#ffffff; --popover-foreground:#374151;
+  --primary:#0891b2; --primary-foreground:#ffffff; /* ciano */
+  --secondary:#f59e0b; --secondary-foreground:#374151; /* âmbar */
+  --muted:#f0fdf4; --muted-foreground:#4b5563;
+  --accent:#f59e0b; --accent-foreground:#ffffff;
+  --destructive:#dc2626; --destructive-foreground:#ffffff;
+  --border:#e5e7eb; --input:#ffffff; --ring:rgba(8,145,178,.5);
+
+  /* sua marca (roxo → ciano) para gradientes */
+  --brand-from:#7C3AED;
+  --brand-to:#06B6D4;
+}
+
+/* 3) Dark mode (opcional, baseado na classe .dark no <html>) */
+.dark{
+  --background:#0f172a; --foreground:#f1f5f9;
+  --card:#1e293b; --card-foreground:#f1f5f9;
+  --popover:#1e293b; --popover-foreground:#f1f5f9;
+  --primary:#0891b2; --primary-foreground:#ffffff;
+  --secondary:#f59e0b; --secondary-foreground:#0f172a;
+  --muted:#334155; --muted-foreground:#94a3b8;
+  --accent:#f59e0b; --accent-foreground:#0f172a;
+  --destructive:#ef4444; --destructive-foreground:#f1f5f9;
+  --border:#334155; --input:#1e293b; --ring:rgba(8,145,178,.3);
+}
+
+/* 4) Base: aplica tokens */
+@layer base{
+  *{ @apply border-border; }
+  body{ @apply bg-[var(--background)] text-[color:var(--foreground)]; }
+}
+
+/* 5) Utilitários do layout */
+@layer utilities{
+  .line-clamp-3{
+    -webkit-line-clamp:3; -webkit-box-orient:vertical;
+    display:-webkit-box; overflow:hidden;
+  }
+  .glass-effect{
+    background:rgba(255,255,255,.95);
+    backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px);
+  }
+  .stats-card{
+    background:linear-gradient(135deg, rgba(8,145,178,.05) 0%, rgba(245,158,11,.05) 100%);
+    border:1px solid rgba(8,145,178,.1);
+    transition:all .2s ease;
+  }
+  .stats-card:hover{
+    background:linear-gradient(135deg, rgba(8,145,178,.1) 0%, rgba(245,158,11,.1) 100%);
+    border-color:rgba(8,145,178,.2);
+    transform:translateY(-1px);
+  }
+  .dragging{ opacity:.5; transform:rotate(5deg); }
+  .drag-over{ border-color:var(--primary); background-color:rgba(8,145,178,.05); }
+}
