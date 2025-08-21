@@ -1,90 +1,60 @@
 <?php
 
-namespace App\Http\Controllers;
+namespace App\Http\Controllers\Auth;
 
+use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Hash;
 use App\Models\User;
 
 class AuthController extends Controller
 {
-    // Login e geração de token Sanctum
-    public function login(Request $request)
+    /**
+     * Login por token (Sanctum) - retorna Bearer Token
+     * POST /api/login-token
+     */
+    public function loginToken(Request $request)
     {
-        $credentials = $request->validate([
-            'email' => 'required|email',
-            'password' => 'required'
+        $data = $request->validate([
+            'email'    => ['required','email'],
+            'password' => ['required'],
         ]);
 
-        if (!Auth::attempt($credentials)) {
-            return response()->json(['message' => 'Credenciais inválidas'], 401);
-        }
-<?php
+        $user = User::where('email', $data['email'])->first();
 
-namespace App\Http\Controllers;
-
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
-use App\Models\User;
-
-class AuthController extends Controller
-{
-    // Login e geração de token Sanctum
-    public function login(Request $request)
-    {
-        $credentials = $request->validate([
-            'email' => 'required|email',
-            'password' => 'required'
-        ]);
-
-        if (!Auth::attempt($credentials)) {
+        if (!$user || !Hash::check($data['password'], $user->password)) {
             return response()->json(['message' => 'Credenciais inválidas'], 401);
         }
 
-        $user = Auth::user();
-        $token = $user->createToken('auth_token')->plainTextToken;
+        // opcional: remover tokens antigos "web" para evitar acúmulo
+        $user->tokens()->where('name', 'web')->delete();
+
+        $token = $user->createToken('web')->plainTextToken;
 
         return response()->json([
-            'access_token' => $token,
-            'token_type' => 'Bearer',
-            'nome' => $user->name
+            'token' => $token,
+            'user'  => [
+                'id'    => $user->id,
+                'name'  => $user->name,
+                'email' => $user->email,
+            ]
         ]);
     }
 
-    // Logout e revogação do token
-    public function logout(Request $request)
+    /**
+     * Logout do token atual
+     * POST /api/logout-token
+     */
+    public function logoutToken(Request $request)
     {
-        $request->user()->currentAccessToken()->delete();
-
-        return response()->json(['message' => 'Logout realizado com sucesso']);
+        $request->user()->currentAccessToken()?->delete();
+        return response()->json(['message' => 'Logout OK']);
     }
 
-    // Retorna dados do usuário autenticado
-    public function me(Request $request)
-    {
-        return response()->json($request->user());
-    }
-}
-
-        $user = Auth::user();
-        $token = $user->createToken('auth_token')->plainTextToken;
-
-        return response()->json([
-            'access_token' => $token,
-            'token_type' => 'Bearer',
-            'nome' => $user->name
-        ]);
-    }
-
-    // Logout e revogação do token
-    public function logout(Request $request)
-    {
-        $request->user()->currentAccessToken()->delete();
-
-        return response()->json(['message' => 'Logout realizado com sucesso']);
-    }
-
-    // Retorna dados do usuário autenticado
+    /**
+     * Dados do usuário autenticado (via token)
+     * GET /api/me
+     */
     public function me(Request $request)
     {
         return response()->json($request->user());

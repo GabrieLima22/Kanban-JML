@@ -1,7 +1,7 @@
 <template>
   <div class="min-h-screen bg-gradient-to-br from-slate-50 to-blue-50/30 flex">
     <!-- SIDEBAR (estável + scroll próprio) -->
-    <aside v-if="sidebarOpen" class="w-80 bg-white/70 backdrop-blur border-r flex flex-col">
+    <aside v-if="sidebarOpen" class="w-80 shrink-0 flex-none bg-white/70 backdrop-blur border-r flex flex-col">
       <div class="px-6 py-4 border-b">
         <h2 class="text-lg font-semibold text-gray-900">Painel</h2>
       </div>
@@ -79,7 +79,7 @@
     </aside>
 
     <!-- CONTEÚDO -->
-    <div class="flex-1 flex flex-col">
+    <div class="flex-1 min-w-0 flex flex-col">
       <!-- Header -->
       <header class="sticky top-0 z-40 bg-white/80 backdrop-blur border-b">
         <div class="mx-auto max-w-[1600px] px-6 h-16 flex items-center justify-between">
@@ -111,6 +111,9 @@
             <button class="flex h-10 w-10 items-center justify-center rounded-full bg-blue-600 text-white font-semibold ring-2 ring-blue-300">
               {{ iniciais }}
             </button>
+            <button @click="abrirModalMembros" class="ml-2 px-3 py-2 rounded bg-blue-600 text-white hover:bg-blue-700">
+              Gerenciar Membros
+            </button>
           </div>
         </div>
       </header>
@@ -120,10 +123,10 @@
         <div class="flex items-start gap-6 overflow-x-auto pb-6">
           <!-- Colunas -->
           <section
-            v-for="lista in listasOrdenadas"
-            :key="lista.id"
-            class="rounded-2xl shadow p-4 w-80 min-w-[20rem] bg-white/80 backdrop-blur border"
-          >
+          v-for="lista in listasOrdenadas"
+          :key="lista.id"
+          class="rounded-2xl shadow p-4 w-80 min-w-[20rem] shrink-0 bg-white/80 backdrop-blur border"
+        >
             <!-- Título + ações -->
             <div class="flex justify-between items-center mb-3 group">
               <div class="flex items-center gap-2">
@@ -230,11 +233,11 @@
 
           <!-- Nova lista -->
           <section class="flex items-start">
-            <div
-              v-if="!criandoLista"
-              class="border-2 border-dashed border-blue-400 hover:border-blue-600 bg-white rounded-2xl w-64 p-4 text-blue-600 font-medium flex justify-center items-center hover:bg-blue-50 transition cursor-pointer"
-              @click="criandoLista = true"
-            >
+  <div
+    v-if="!criandoLista"
+    class="border-2 border-dashed border-blue-400 hover:border-blue-600 bg-white rounded-2xl w-64 p-4 text-blue-600 font-medium flex justify-center items-center hover:bg-blue-50 transition cursor-pointer shrink-0"
+    @click="criandoLista = true"
+  >
               + Adicionar Lista
             </div>
 
@@ -548,6 +551,46 @@
         </div>
       </div>
 
+      <!-- MODAL DE MEMBROS -->
+      <div v-if="membersModalOpen" class="fixed inset-0 hidden z-[70] items-center justify-center bg-black/40 backdrop-blur-sm" :class="{ 'flex': membersModalOpen }">
+        <div class="bg-[var(--surface)] border border-[var(--border)] rounded-2xl w-full max-w-lg p-6 anim-pop">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="text-lg font-semibold">Membros do Projeto</h3>
+            <button @click="membersModalOpen = false" class="h-9 px-3 rounded-lg border border-[var(--border)] hover:bg-black/5 dark:hover:bg-white/5">Fechar</button>
+          </div>
+          <div class="space-y-2 max-h-72 overflow-auto mb-4">
+            <div v-for="(m, i) in members" :key="i" class="time-item flex items-center justify-between gap-3 p-2 rounded-xl border border-[var(--border)]">
+              <div class="flex items-center gap-2">
+                <div class="avatar-pill" :style="getAvatarStyle(m)">{{ initials(m.name || m.email) }}</div>
+                <div>
+                  <div class="font-medium">{{ m.name || m.email }}</div>
+                  <div class="text-xs text-[var(--muted)]">{{ m.email || '' }}</div>
+                </div>
+              </div>
+              <div class="flex items-center gap-2">
+                <select v-model="m.role" class="h-8 px-2 rounded-lg border border-[var(--border)] bg-[var(--surface)]">
+                  <option value="editor">Editor</option>
+                  <option value="viewer">Leitor</option>
+                  <option value="owner">Owner</option>
+                </select>
+                <button @click="removeMember(i)" class="h-8 px-2 rounded-lg border border-[var(--border)] hover:bg-red-50 text-red-600">Remover</button>
+              </div>
+            </div>
+          </div>
+          <div class="flex items-center gap-2">
+            <input v-model="newMember.name" placeholder="Nome" class="h-10 px-3 rounded-xl border border-[var(--border)] bg-[var(--surface)] flex-1">
+            <input v-model="newMember.email" placeholder="email@empresa.com" class="h-10 px-3 rounded-xl border border-[var(--border)] bg-[var(--surface)] flex-1">
+            <select v-model="newMember.role" class="h-10 px-3 rounded-xl border border-[var(--border)] bg-[var(--surface)]">
+              <option value="editor">Editor</option>
+              <option value="viewer">Leitor</option>
+              <option value="owner">Owner</option>
+            </select>
+            <button @click="addMember" class="h-10 px-3 rounded-xl bg-gray-900 text-white hover:bg-black/90">Adicionar</button>
+          </div>
+          <p class="text-xs text-[var(--muted)] mt-3">* Protótipo local. No real, persistiremos em <code>projeto_membros</code> e convites.</p>
+        </div>
+      </div>
+
       <!-- Toast -->
       <transition name="fade">
         <div
@@ -591,6 +634,11 @@ export default {
 
       confirm: { aberto: false, titulo: '', texto: '', onConfirm: () => {} },
       toast: { mostrar: false, texto: '' },
+
+      // membros
+      membersModalOpen: false,
+      members: [],
+      newMember: { name: '', email: '', role: 'editor' },
     }
   },
   computed: {
@@ -633,11 +681,15 @@ export default {
   },
   watch: { checklistPercent (p){ this.progressAnim = p } },
   mounted () {
-    // normaliza listas vindas do backend
-    this.listas = (this.projeto.listas || []).map(l => ({
-      ...l, _novoTitulo:'', _novaDescricao:'', _editando:false, _novoNome:l.nome
-    }))
-    this.$nextTick(this.initDrag)
+    // Se vier via Inertia, usa direto; senão, busca do backend
+    if (Array.isArray(this.projeto?.listas) && this.projeto.listas.length) {
+      this.listas = this.projeto.listas.map(l => ({
+        ...l, _novoTitulo:'', _novaDescricao:'', _editando:false, _novoNome:l.nome
+      }))
+      this.$nextTick(this.initDrag)
+    } else {
+      this.fetchProjeto()
+    }
 
     if (!window.confetti) {
       const s = document.createElement('script')
@@ -656,6 +708,17 @@ export default {
     })
   },
   methods: {
+    async fetchProjeto () {
+      try {
+        const { data } = await axios.get(`/api/projetos/${this.projeto.id}`)
+        const raw = data?.projeto?.listas || data?.listas || []
+        this.listas = (raw || []).map(l => ({
+          ...l, _novoTitulo:'', _novaDescricao:'', _editando:false, _novoNome:l.nome
+        }))
+        this.$nextTick(this.initDrag)
+      } catch (e) { console.error('Falha ao carregar projeto', e) }
+    },
+
     showToast (texto, ms=1800){ this.toast.texto = texto; this.toast.mostrar = true; setTimeout(()=>this.toast.mostrar=false, ms) },
 
     // Filtro (status + busca) aplicado por lista
@@ -715,7 +778,10 @@ export default {
     },
     async persistirMovimento (cardId, novaListaId, novaOrdem, evt){
       try{
-        await axios.post(`/api/cards/${cardId}/mover`, { lista_id:novaListaId, nova_ordem:novaOrdem })
+        await axios.post(`/api/cards/${cardId}/mover`, {
+          lista_id: novaListaId,
+          ordem:    novaOrdem     // <= nome correto
+        })
         const origemId = Number(evt.from.dataset.listaId)
         const destinoId= Number(evt.to.dataset.listaId)
         const origem = this.listas.find(l=>l.id===origemId)
@@ -759,6 +825,7 @@ export default {
         }
       }
     },
+    
 
     // Cards
     async criarCard(l){
@@ -770,6 +837,38 @@ export default {
       }catch(e){ console.error(e); this.showToast('Erro ao criar card') }
       finally{ this.salvando=false }
     },
+
+    async addMember() {
+  if (!this.newMember.name?.trim() || !this.newMember.email?.trim()) return
+  try {
+    const { data } = await axios.post(`/api/projetos/${this.projeto.id}/membros`, this.newMember)
+    this.members.push(data)
+    this.newMember = { name: '', email: '', role: 'editor' }
+    this.showToast('Membro adicionado!')
+  } catch (e) {
+    this.showToast('Erro ao adicionar membro')
+  }
+},
+
+async removeMember(i) {
+  const membro = this.members[i]
+  try {
+    await axios.delete(`/api/projetos/${this.projeto.id}/membros/${membro.id}`)
+    this.members.splice(i, 1)
+    this.showToast('Membro removido!')
+  } catch (e) {
+    this.showToast('Erro ao remover membro')
+  }
+},
+
+async alterarRole(membro) {
+  try {
+    await axios.put(`/api/projetos/${this.projeto.id}/membros/${membro.id}`, { role: membro.role })
+    this.showToast('Papel alterado!')
+  } catch (e) {
+    this.showToast('Erro ao alterar papel')
+  }
+},
     abrirCard(lista, card){
       this.cardModal.aberto=true
       this.cardModal.listaId=lista.id
@@ -837,7 +936,7 @@ export default {
     async carregarChecklist(){
       try{
         const {data}=await axios.get(`/api/cards/${this.cardModal.cardId}/checklist`)
-        this.cardModal.checklist=(data||[]).map(i=>({ id:i.id, texto:i.texto, feito:!!i.feito }))
+        this.cardModal.checklist=(data||[]).map(i=>({ id:i.id, texto:i.texto, feito: !!(i.feito ?? i.concluido) }))
         this.progressAnim=this.checklistPercent
       }catch(e){ console.error(e) }
     },
@@ -845,14 +944,17 @@ export default {
       const texto=(this.novoChecklist||'').trim(); if(!texto) return
       try{
         const {data}=await axios.post(`/api/cards/${this.cardModal.cardId}/checklist`,{ texto })
-        this.cardModal.checklist.push({ id:data.id, texto:data.texto, feito:!!data.feito })
+        this.cardModal.checklist.push({ id:data.id, texto:data.texto, feito: !!(data.feito ?? data.concluido) })
         this.novoChecklist=''; this.progressAnim=this.checklistPercent; this.showToast('Item adicionado')
       }catch(e){ console.error(e); this.showToast('Erro ao adicionar item') }
     },
     async salvarChecklist(item){
       if(!item.id) return
       try{
-        await axios.put(`/api/checklist/${item.id}`,{ texto:item.texto?.trim()||'', feito:item.feito?1:0 })
+        await axios.put(`/api/checklist/${item.id}`,{
+          texto:item.texto?.trim()||'',
+          concluido: item.feito ? 1 : 0
+        })
         this.progressAnim=this.checklistPercent
       }catch(e){ console.error(e) }
     },
@@ -876,7 +978,7 @@ export default {
     async enviarMensagem(){
       const txt=(this.chatTexto||'').trim(); if(!txt) return
       try{
-        await axios.post(`/api/cards/${this.cardModal.cardId}/mensagens`,{ conteudo:txt })
+        await axios.post(`/api/cards/${this.cardModal.cardId}/mensagens`,{ mensagem: txt })
         this.chatTexto=''; this.carregarMensagens()
       }catch(e){ console.error(e); this.showToast('Não foi possível enviar a mensagem') }
     },
@@ -944,10 +1046,22 @@ export default {
       if (!d) return ''
       try { return new Date(d).toLocaleString() } catch { return d }
     },
+    async carregarMembros() {
+      try {
+        const { data } = await axios.get(`/api/projetos/${this.projeto.id}/membros`)
+        this.members = Array.isArray(data) ? data : []
+      } catch (e) {
+        this.showToast('Erro ao carregar membros')
+      }
+    },
+    abrirModalMembros() {
+      this.membersModalOpen = true
+      this.carregarMembros()
+    }
   }
+  
 }
-</script>
-
+  </script>
 
 <style scoped>
 /* clamp + fades */
@@ -979,4 +1093,5 @@ export default {
 @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.5} }
 .pop { animation: pop .22s ease; }
 @keyframes pop { 0%{transform:scale(.7);opacity:.4} 100%{transform:scale(1);opacity:1} }
+
 </style>

@@ -379,7 +379,7 @@
 </template>
 
 <script>
-import axios from 'axios'
+import api from '../axios'
 import ConfirmModal from '@/Components/ConfirmModal.vue'
 
 const META_KEY = 'projMeta_v1'
@@ -584,7 +584,7 @@ export default {
     // ===== API =====
     async buscarProjetos () {
       try {
-        const { data } = await axios.get('/api/projetos', { params: { arquivados: this.mostrarArquivados ? 1 : 0 } })
+        const { data } = await api.get('/projetos', { params: { arquivados: this.mostrarArquivados ? 1 : 0 } })
         this.projetos = Array.isArray(data) ? data : []
       } catch (e) { console.error(e?.response?.data || e); this.projetos = []; alert('Erro ao buscar projetos') }
     },
@@ -598,7 +598,7 @@ export default {
         fd.append('nome', this.novoProjeto.nome)
         if (this.novoProjeto.descricao) fd.append('descricao', this.novoProjeto.descricao)
         if (this.novoProjeto.capaFile) fd.append('capa', this.novoProjeto.capaFile)
-        const { data } = await axios.post('/projetos', fd, { headers: { 'Content-Type': 'multipart/form-data' } })
+        const { data } = await api.post('/projetos', fd, { headers: { 'Content-Type': 'multipart/form-data' } })
         window.location.href = `/projetos/${data.id}`
       } catch (e) { console.error(e?.response?.data || e); alert('Erro ao criar projeto') } finally { this.salvando = false }
     },
@@ -621,22 +621,22 @@ export default {
       if (!payload.nome) return
       this.salvando = true
       try {
-        await axios.put(`/api/projetos/${p.id}`, payload)
+        await api.put(`/projetos/${p.id}`, payload)
         p.nome = payload.nome; p.descricao = payload.descricao; this.projetos = [...this.projetos]
         this.fecharModalEditarProjeto()
       } catch (e) { console.error(e); alert('Erro ao salvar projeto') } finally { this.salvando = false }
     },
 
     async toggleFavorito (projeto) {
-      try { const { data } = await axios.patch(`/api/projetos/${projeto.id}/favoritar`); projeto.favorito = data.favorito; this.projetos = [...this.projetos] }
+      try { const { data } = await api.patch(`/projetos/${projeto.id}/favoritar`); projeto.favorito = data.favorito; this.projetos = [...this.projetos] }
       catch (e) { console.error(e); alert('Erro ao favoritar') }
     },
-    async arquivarProjeto (projeto) { try { await axios.patch(`/api/projetos/${projeto.id}/arquivar`); this.buscarProjetos() } catch { alert('Erro ao arquivar') } },
-    async desarquivarProjeto (projeto) { try { await axios.patch(`/api/projetos/${projeto.id}/desarquivar`); this.buscarProjetos() } catch { alert('Erro ao desarquivar') } },
+    async arquivarProjeto (projeto) { try { await api.patch(`/projetos/${projeto.id}/arquivar`); this.buscarProjetos() } catch { alert('Erro ao arquivar') } },
+    async desarquivarProjeto (projeto) { try { await api.patch(`/projetos/${projeto.id}/desarquivar`); this.buscarProjetos() } catch { alert('Erro ao desarquivar') } },
     pedirExclusaoProjeto (projeto) { this.modalExcluir = { aberto: true, projeto } },
     async excluirProjetoDeVez () {
       try {
-        await axios.delete(`/api/projetos/${this.modalExcluir.projeto.id}`)
+        await api.delete(`/projetos/${this.modalExcluir.projeto.id}`)
         this.modalExcluir.aberto = false
         this.buscarProjetos()
       } catch (e) { alert('Erro ao excluir') }
@@ -689,7 +689,13 @@ export default {
     },
 
     // sessão
-    logout () { axios.post('/logout').then(() => (window.location.href = '/login')) }
+    logout () {
+      api.post('/logout').finally(() => {
+        localStorage.removeItem('api_token')
+        sessionStorage.removeItem('api_token')
+        window.location.href = '/login'
+      })
+    }
   }
 }
 </script>
@@ -706,59 +712,79 @@ export default {
 
 /* ========= Inputs / Selects ========= */
 .input{
-  height: 40px; padding: 0 .75rem; border-radius: .9rem;
+  height: 40px; padding: 0 .75rem; border-radius: 1.2rem;
   border: 1px solid var(--border); background: var(--surface); color: var(--fg);
   outline: none; transition: box-shadow .15s, border-color .15s, background .15s;
+  font-size: 1rem; box-shadow: inset 0 2px 4px rgba(0,0,0,0.05);
 }
-.input:focus{ box-shadow: 0 0 0 2px rgba(124,58,237,.25); border-color: #7C3AED55; }
+.input:focus{ box-shadow: 0 0 0 3px rgba(124,58,237,.2); border-color: #7C3AED66; }
+
+/* Modal Input Improvements */
+.modal-card .input {
+  border-radius: 1rem;
+  background: linear-gradient(135deg, var(--surface), rgba(255,255,255,0.03));
+  transition: all 0.3s ease;
+}
+.modal-card .input:focus {
+  transform: scale(1.01);
+  box-shadow: 0 0 10px rgba(124,58,237,0.3);
+}
+
+/* Select Styling */
 .select{
-  appearance: none; height: 40px; padding: 0 2.25rem 0 .75rem; border-radius: .9rem;
+  appearance: none; height: 40px; padding: 0 2.5rem 0 1rem; border-radius: 1.2rem;
   border: 1px solid var(--border); background: var(--surface); color: var(--fg);
-  position: relative; outline: none;
+  position: relative; outline: none; font-size: 1rem;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='%2364748b' viewBox='0 0 16 16'%3E%3Cpath d='M7.247 11.14 2.451 5.658C1.885 5.013 2.345 4 3.204 4h9.592a1 1 0 0 1 .753 1.659l-4.796 5.48a1 1 0 0 1-1.506 0z'%3E%3C/path%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 1rem center;
 }
-.select:focus{ box-shadow: 0 0 0 2px rgba(124,58,237,.25); border-color: #7C3AED55; }
+.select:focus{ box-shadow: 0 0 0 3px rgba(124,58,237,.2); border-color: #7C3AED66; }
 .abs-l{ position: absolute; left: .6rem; top: 50%; transform: translateY(-50%); }
 .abs-r{ position: absolute; right: .6rem; top: 50%; transform: translateY(-50%); }
 .icon{ width: 18px; height: 18px; color: var(--muted); }
 
 /* ========= Buttons ========= */
 .btn-purple{
-  padding: .55rem 1rem; border-radius: .9rem;
+  padding: .65rem 1.2rem; border-radius: 1.2rem;
   background: linear-gradient(135deg,#7C3AED,#B12EFF);
   color: #fff; font-weight: 700; box-shadow: 0 10px 26px rgba(121,40,239,.35);
+  transition: transform 0.2s ease, filter 0.2s ease;
 }
-.btn-purple:hover{ filter: brightness(1.05); }
+.btn-purple:hover{ filter: brightness(1.1); transform: translateY(-2px); }
 .btn-dark{
-  padding: .55rem .9rem; border-radius: .9rem; background: #0f172a; color: #fff; font-weight: 600;
+  padding: .65rem 1rem; border-radius: 1.2rem; background: #0f172a; color: #fff; font-weight: 600;
+  transition: background 0.2s ease;
 }
+.btn-dark:hover{ background: #1e293b; }
 .btn-ghost{
-  padding: .55rem .9rem; border-radius: .9rem; border: 1px solid var(--border);
-  background: transparent; color: var(--fg);
+  padding: .65rem 1rem; border-radius: 1.2rem; border: 1px solid var(--border);
+  background: transparent; color: var(--fg); transition: background 0.2s ease;
 }
+.btn-ghost:hover{ background: var(--hover); }
 .btn-danger{
-  padding: .55rem .9rem; border-radius: .9rem;
+  padding: .65rem 1rem; border-radius: 1.2rem;
   background: linear-gradient(135deg,#ef4444,#dc2626);
-  color:#fff; font-weight:600;
-  box-shadow: 0 8px 24px rgba(220,38,38,.25);
+  color:#fff; font-weight:600; box-shadow: 0 8px 24px rgba(220,38,38,.25);
+  transition: transform 0.2s ease, filter 0.2s ease;
 }
-.btn-danger:hover{ filter:brightness(1.05); }
+.btn-danger:hover{ filter:brightness(1.1); transform: translateY(-2px); }
 .btn-danger:active{ transform: translateY(1px); }
 
 /* ========= Segmented ========= */
-.segmented{ gap:.25rem; border-radius:.9rem; padding:.25rem; background:var(--hover); border:1px solid var(--border); }
-.segmented>button{ padding:.4rem .8rem; border-radius:.7rem; }
+.segmented{ gap:.25rem; border-radius:1.2rem; padding:.25rem; background:var(--hover); border:1px solid var(--border); }
+.segmented>button{ padding:.5rem 1rem; border-radius:1rem; transition: background 0.2s ease; }
 .seg-active{ background:linear-gradient(135deg,#7C3AED,#B12EFF); color:#fff; }
 
 /* ========= Glass controls row ========= */
 .glass{
-  background: linear-gradient(180deg, rgba(255,255,255,.10), rgba(0,0,0,.05));
-  border: 1px solid var(--border);
-  border-radius: 1rem; padding: .8rem; backdrop-filter: blur(12px) saturate(160%);
-  box-shadow: inset 0 1px rgba(255,255,255,.06);
+  background: linear-gradient(180deg, rgba(255,255,255,.12), rgba(0,0,0,.08));
+  border: 1px solid var(--border); border-radius: 1.2rem; padding: 1rem;
+  backdrop-filter: blur(12px) saturate(160%); box-shadow: inset 0 1px rgba(255,255,255,.06);
 }
-.controls-row{ display:flex; flex-direction:column; gap:.6rem; }
-.stats{ display:flex; gap:1rem; align-items:center; font-size:.85rem; color:var(--muted); }
-.pill{ padding:.2rem .6rem; border-radius:9999px; border:1px solid var(--border); }
+.controls-row{ display:flex; flex-direction:column; gap:1rem; }
+.stats{ display:flex; gap:1.5rem; align-items:center; font-size:.9rem; color:var(--muted); }
+.pill{ padding:.25rem .75rem; border-radius:9999px; border:1px solid var(--border); font-weight: 500; }
 .pill.green{ color:#10b981; border-color:#10b98155; background:#10b98118; }
 .pill.amber{ color:#eab308; border-color:#eab30855; background:#eab30818; }
 
@@ -768,21 +794,22 @@ export default {
 .abs-menu{
   position:absolute; right:.5rem; top:.5rem; z-index:20; width:34px; height:34px;
   display:grid; place-items:center; border-radius:9999px; background:rgba(0,0,0,.25); color:#fff;
+  transition: filter 0.2s ease;
 }
-.abs-menu:hover{ filter:brightness(1.1); }
+.abs-menu:hover{ filter:brightness(1.2); }
 .abs-inicial{
   position:absolute; left:12px; top:8px; color:white; font-weight:700; font-size:22px; text-shadow:0 1px 2px rgba(0,0,0,.4);
 }
 .avatar-grad{
   flex-shrink:0; width:40px; height:40px; border-radius:12px; display:grid; place-items:center; color:white;
-  background:linear-gradient(135deg,#60a5fa,#7c3aed);
+  background:linear-gradient(135deg,#60a5fa,#7c3aed); font-size: 1.2rem;
 }
 .title{
-  text-align:left; font-weight:700; color:var(--fg); font-size:1.02rem; line-height:1.2;
-  text-decoration:none; background:none; border:0; padding:0; cursor:pointer;
+  text-align:left; font-weight:700; color:var(--fg); font-size:1.1rem; line-height:1.3;
+  text-decoration:none; background:none; border:0; padding:0; cursor:pointer; transition: color 0.2s ease;
 }
-.title:hover{ text-decoration: underline; }
-.desc{ margin-top:.25rem; color:var(--muted); font-size:.92rem; }
+.title:hover{ text-decoration: underline; color: #7C3AED; }
+.desc{ margin-top:.25rem; color:var(--muted); font-size:.95rem; }
 
 /* gradients dos banners */
 .grad-1{ background:linear-gradient(135deg,#3b82f6,#8b5cf6); }
@@ -793,82 +820,91 @@ export default {
 .grad-6{ background:linear-gradient(135deg,#14b8a6,#60a5fa); }
 .liquid-sheen{ position:absolute; inset:0; background:linear-gradient(120deg, rgba(255,255,255,.15), rgba(255,255,255,0) 30%); mix-blend-mode:overlay; }
 
-/* Chips */
+#Chips
 .chip{
-  --bg: var(--hover);
-  --fg: var(--fg);
+  --bg: var(--hover); --fg: var(--fg);
   display:inline-flex; align-items:center; gap:.35rem;
-  padding:.275rem .55rem; border-radius:9999px;
-  border:1px solid var(--border);
-  font-size: .72rem; font-weight:600; color:var(--fg);
-  background:var(--bg);
-  backdrop-filter: saturate(140%) blur(6px);
+  padding:.3rem .6rem; border-radius:9999px; border:1px solid var(--border);
+  font-size: .75rem; font-weight:600; color:var(--fg); background:var(--bg);
+  backdrop-filter: saturate(140%) blur(6px); transition: transform 0.2s ease;
 }
 .chip-act{ color:#10b981; border-color:#10b98133; background:#10b98114; }
+.chip-act:hover{ transform: scale(1.05); }
 .chip-arch{ color:#eab308; border-color:#eab30833; background:#eab30814; }
+.chip-arch:hover{ transform: scale(1.05); }
 .chip-fav{
-  color:#fff; border:0;
-  background:linear-gradient(135deg,#7C3AED 0%,#B12EFF 45%,#8B5CF6 100%);
-  box-shadow: 0 6px 18px rgba(177,46,255,.25);
+  color:#fff; border:0; background:linear-gradient(135deg,#7C3AED 0%,#B12EFF 45%,#8B5CF6 100%);
+  box-shadow: 0 6px 18px rgba(177,46,255,.25); transition: transform 0.2s ease;
 }
-.chip-fav:hover{ filter:brightness(1.05); }
+.chip-fav:hover{ filter:brightness(1.1); transform: scale(1.05); }
 
 /* Tag pill (liquid glass) */
 .tag-pill{
-  font-size:.72rem; font-weight:600; padding:.25rem .5rem; border-radius:9999px;
-  border:1px solid transparent; backdrop-filter: blur(6px) saturate(140%);
+  font-size:.75rem; font-weight:600; padding:.25rem .5rem; border-radius:9999px;
+  border:1px solid transparent; backdrop-filter: blur(6px) saturate(140%); transition: transform 0.2s ease;
 }
+.tag-pill:hover{ transform: scale(1.05); }
 
 /* Meta */
-.meta{ display:flex; gap:1rem; flex-wrap:wrap; margin-top:.5rem; font-size:.82rem; color:var(--muted); }
+.meta{ display:flex; gap:1rem; flex-wrap:wrap; margin-top:.5rem; font-size:.85rem; color:var(--muted); }
 
 /* Progresso */
 .progress-wrap{ display:flex; align-items:center; gap:.5rem; margin-top:.6rem; }
 .progress-track{
   position:relative; flex:1; height:8px; border-radius:9999px;
   background: linear-gradient(180deg, rgba(255,255,255,.06), rgba(0,0,0,.08));
-  border:1px solid var(--border);
-  overflow:hidden;
+  border:1px solid var(--border); overflow:hidden;
 }
 .progress-bar{
-  position:absolute; inset:0 auto 0 0;
-  width:0%; border-radius:9999px;
+  position:absolute; inset:0 auto 0 0; width:0%; border-radius:9999px;
   background: linear-gradient(90deg,#10b981,#22d3ee,#7c3aed);
-  box-shadow: 0 8px 20px rgba(124,58,237,.35) inset;
-  transition: width .35s cubic-bezier(.22,.8,.22,1);
+  box-shadow: 0 8px 20px rgba(124,58,237,.35) inset; transition: width .35s cubic-bezier(.22,.8,.22,1);
 }
-.progress-label{ font-size:.72rem; color:var(--muted); }
+.progress-label{ font-size:.75rem; color:var(--muted); }
 
 /* Dropdown */
 .dropdown{
   position:absolute; right:.5rem; top:2.4rem; z-index:30; width: 14rem;
-  background: var(--surface); border:1px solid var(--border); border-radius:1rem; overflow:hidden;
-  box-shadow: 0 18px 46px rgba(0,0,0,.35);
+  background: var(--surface); border:1px solid var(--border); border-radius:1.2rem; overflow:hidden;
+  box-shadow: 0 18px 46px rgba(0,0,0,.35); animation: slideIn 0.2s ease-out;
+}
+@keyframes slideIn {
+  from { opacity: 0; transform: translateY(-10px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 .menu-item{
-  width:100%; text-align:left; padding:.6rem .9rem; font-size:.92rem;
+  width:100%; text-align:left; padding:.6rem 1rem; font-size:.95rem; transition: background 0.2s ease;
 }
-.menu-item:hover{ background:var(--hover); }
+.menu-item:hover{ background: var(--hover); }
 .dropdown .menu-item.danger{ color:#ef4444; }
 .dropdown .menu-item.danger:hover{ background:#ef444422; }
 
 /* Modal */
 .modal{
-  position:fixed; inset:0; z-index:50; background:rgba(0,0,0,.45);
+  position:fixed; inset:0; z-index:50; background:rgba(0,0,0,.5);
   display:flex; align-items:center; justify-content:center; padding:1rem;
-  backdrop-filter: blur(4px);
+  backdrop-filter: blur(5px); animation: fadeIn 0.3s ease-out;
+}
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 .modal-card{
-  width:100%; max-width: 46rem; background: var(--surface); color: var(--fg);
-  border:1px solid var(--border); border-radius:1.2rem; padding:1.2rem 1.2rem 1rem;
-  box-shadow: 0 30px 70px rgba(0,0,0,.45);
+  width:100%; max-width: 480px; background: var(--surface); color: var(--fg);
+  border:1px solid var(--border); border-radius:1.5rem; padding:1.5rem;
+  box-shadow: 0 30px 70px rgba(0,0,0,.45); transform: scale(0.95);
+  animation: modalPop 0.3s ease-out forwards;
 }
-.modal-title{ font-weight:700; margin-bottom:.8rem; }
+@keyframes modalPop {
+  from { transform: scale(0.95); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+.modal-title{ font-weight:700; margin-bottom:1rem; font-size: 1.2rem; color: #7C3AED; }
 
 /* Menu flyout do usuário */
 .menu-fly .menu-item{ display:block; }
 
-/* Utilitários */
+#Utilitários
 .line-clamp-1{
   display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:1; overflow:hidden;
 }

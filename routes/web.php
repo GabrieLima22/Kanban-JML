@@ -23,6 +23,7 @@ Route::middleware(['auth'])->prefix('api')->group(function () {
     Route::patch('/projetos/{id}/desarquivar', [ProjetoController::class, 'desarquivar']);
     Route::delete('/projetos/{id}', [ProjetoController::class, 'destroy']);
     Route::patch('/projetos/{id}/nome', [ProjetoController::class, 'editarNome']);
+ 
 
     // Listas
     Route::post('/listas', [ListaController::class, 'store']);
